@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/handheld",
+  "textures": {
+    "layer0": "dark_empire:item/hac_am_kiem"
+  }
+}
