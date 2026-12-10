@@ -27,10 +27,13 @@ jobs:
       - name: Find source ZIP
         run: |
           ZIP=$(find . -maxdepth 3 -type f -iname "DarkEmpireSword*.zip" | head -n 1)
+
           if [ -z "$ZIP" ]; then
             echo "ERROR: Khong tim thay source ZIP"
             exit 1
           fi
+
+          echo "Da tim thay source: $ZIP"
           echo "ZIP=$ZIP" >> "$GITHUB_ENV"
 
       - name: Extract source
@@ -42,10 +45,13 @@ jobs:
         id: project
         run: |
           POM=$(find build-source -type f -name pom.xml -print -quit)
+
           if [ -z "$POM" ]; then
             echo "ERROR: Khong tim thay pom.xml"
             exit 1
           fi
+
+          echo "Maven project: $(dirname "$POM")"
           echo "dir=$(dirname "$POM")" >> "$GITHUB_OUTPUT"
 
       - name: Build DARK EMPIRE
@@ -55,9 +61,17 @@ jobs:
 
       - name: Prepare JAR and Resource Pack
         run: |
+          set -e
+
           mkdir -p dist
 
-          JAR=$(find "${{ steps.project.outputs.dir }}/target" -maxdepth 1 -type f -name "*.jar" ! -name "original-*.jar" | head -n 1)
+          echo "=== TIM FILE JAR ==="
+
+          JAR=$(find "${{ steps.project.outputs.dir }}/target" \
+            -maxdepth 1 -type f \
+            -name "*.jar" \
+            ! -name "original-*.jar" \
+            | head -n 1)
 
           if [ -z "$JAR" ]; then
             echo "ERROR: Khong tim thay JAR"
@@ -66,27 +80,62 @@ jobs:
 
           cp "$JAR" dist/DARK-EMPIRE-SWORD.jar
 
-          echo "Tim Resource Pack..."
-          find . -type f \( -iname "*.zip" -o -name "pack.mcmeta" \) ! -path "./.git/*" -print
+          echo "=== TIM RESOURCE PACK ==="
 
-          PACK_ZIP=$(find . -type f -iname "*.zip" ! -path "./.git/*" ! -path "./dist/*" ! -iname "DarkEmpireSword*.zip" | head -n 1)
+          ASSET_DIR="src/main/resources/assets/dark_empire"
 
-          if [ -n "$PACK_ZIP" ]; then
-            cp "$PACK_ZIP" dist/DARK-EMPIRE-RESOURCE-PACK.zip
-          else
-            PACK_META=$(find . -type f -name pack.mcmeta ! -path "./.git/*" ! -path "./dist/*" | head -n 1)
+          if [ ! -d "$ASSET_DIR" ]; then
+            echo "Khong tim thay $ASSET_DIR, dang tim trong repository..."
 
-            if [ -z "$PACK_META" ]; then
-              echo "ERROR: Khong tim thay Resource Pack"
-              exit 1
-            fi
-
-            PACK_DIR=$(dirname "$PACK_META")
-            cd "$PACK_DIR"
-            zip -qr "$GITHUB_WORKSPACE/dist/DARK-EMPIRE-RESOURCE-PACK.zip" .
+            ASSET_DIR=$(find . -type d \
+              -path "*/assets/dark_empire" \
+              ! -path "./.git/*" \
+              ! -path "./build-source/*" \
+              -print -quit)
           fi
 
+          if [ -z "$ASSET_DIR" ] || [ ! -d "$ASSET_DIR" ]; then
+            echo "ERROR: Khong tim thay assets/dark_empire"
+            exit 1
+          fi
+
+          echo "Resource assets: $ASSET_DIR"
+
+          echo "=== TAO RESOURCE PACK ==="
+
+          PACK_DIR="$GITHUB_WORKSPACE/pack-build"
+
+          mkdir -p "$PACK_DIR/assets"
+
+          cp -R "$ASSET_DIR" "$PACK_DIR/assets/dark_empire"
+
+          cat > "$PACK_DIR/pack.mcmeta" <<'EOF'
+          {
+            "pack": {
+              "pack_format": 46,
+              "description": "§5§lDARK EMPIRE §d- Hac Am Kiem & Dark Meteor Pack"
+            }
+          }
+          EOF
+
+          echo "=== KIEM TRA RESOURCE PACK ==="
+
+          test -d "$PACK_DIR/assets/dark_empire/models"
+          test -d "$PACK_DIR/assets/dark_empire/textures"
+          test -f "$PACK_DIR/pack.mcmeta"
+
+          echo "=== DONG GOI RESOURCE PACK ==="
+
+          cd "$PACK_DIR"
+
+          zip -qr "$GITHUB_WORKSPACE/dist/DARK-EMPIRE-RESOURCE-PACK.zip" .
+
+          echo "=== KET QUA ==="
+
           ls -lh "$GITHUB_WORKSPACE/dist"
+
+          test -f "$GITHUB_WORKSPACE/dist/DARK-EMPIRE-SWORD.jar"
+          test -f "$GITHUB_WORKSPACE/dist/DARK-EMPIRE-RESOURCE-PACK.zip"
 
       - name: Upload DARK EMPIRE JAR
         uses: actions/upload-artifact@v4
