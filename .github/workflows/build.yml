@@ -51,8 +51,10 @@ jobs:
             exit 1
           fi
 
-          echo "Maven project: $(dirname "$POM")"
-          echo "dir=$(dirname "$POM")" >> "$GITHUB_OUTPUT"
+          PROJECT_DIR=$(dirname "$POM")
+
+          echo "Maven project: $PROJECT_DIR"
+          echo "dir=$PROJECT_DIR" >> "$GITHUB_OUTPUT"
 
       - name: Build DARK EMPIRE
         run: |
@@ -68,10 +70,11 @@ jobs:
           echo "=== TIM FILE JAR ==="
 
           JAR=$(find "${{ steps.project.outputs.dir }}/target" \
-            -maxdepth 1 -type f \
+            -maxdepth 1 \
+            -type f \
             -name "*.jar" \
             ! -name "original-*.jar" \
-            | head -n 1)
+            -print -quit)
 
           if [ -z "$JAR" ]; then
             echo "ERROR: Khong tim thay JAR"
@@ -85,8 +88,6 @@ jobs:
           ASSET_DIR="src/main/resources/assets/dark_empire"
 
           if [ ! -d "$ASSET_DIR" ]; then
-            echo "Khong tim thay $ASSET_DIR, dang tim trong repository..."
-
             ASSET_DIR=$(find . -type d \
               -path "*/assets/dark_empire" \
               ! -path "./.git/*" \
@@ -105,6 +106,7 @@ jobs:
 
           PACK_DIR="$GITHUB_WORKSPACE/pack-build"
 
+          rm -rf "$PACK_DIR"
           mkdir -p "$PACK_DIR/assets"
 
           cp -R "$ASSET_DIR" "$PACK_DIR/assets/dark_empire"
@@ -118,24 +120,64 @@ jobs:
           }
           EOF
 
-          echo "=== KIEM TRA RESOURCE PACK ==="
+          echo "=== KIEM TRA FILE ==="
 
+          test -f "$PACK_DIR/pack.mcmeta"
+          test -f "$PACK_DIR/assets/dark_empire/models/item/hac_am_kiem.json"
           test -d "$PACK_DIR/assets/dark_empire/models"
           test -d "$PACK_DIR/assets/dark_empire/textures"
-          test -f "$PACK_DIR/pack.mcmeta"
+
+          if ! find "$PACK_DIR/assets/dark_empire/textures" -type f | grep -q .; then
+            echo "ERROR: Khong co texture"
+            exit 1
+          fi
 
           echo "=== DONG GOI RESOURCE PACK ==="
 
-          cd "$PACK_DIR"
+          python3 - "$PACK_DIR" "$GITHUB_WORKSPACE/dist/DARK-EMPIRE-RESOURCE-PACK.zip" <<'PY'
+          import sys
+          import zipfile
+          from pathlib import Path
 
-          zip -qr "$GITHUB_WORKSPACE/dist/DARK-EMPIRE-RESOURCE-PACK.zip" .
+          pack_dir = Path(sys.argv[1])
+          output = Path(sys.argv[2])
+
+          with zipfile.ZipFile(output, "w", zipfile.ZIP_DEFLATED) as z:
+              for file in pack_dir.rglob("*"):
+                  if file.is_file():
+                      z.write(file, file.relative_to(pack_dir).as_posix())
+
+          with zipfile.ZipFile(output, "r") as z:
+              files = z.namelist()
+
+              required = [
+                  "pack.mcmeta",
+                  "assets/dark_empire/models/item/hac_am_kiem.json"
+              ]
+
+              for item in required:
+                  if item not in files:
+                      raise SystemExit("THIEU FILE: " + item)
+
+              if not any(
+                  x.startswith("assets/dark_empire/textures/")
+                  for x in files
+              ):
+                  raise SystemExit("THIEU TEXTURE")
+
+              print("RESOURCE PACK DA DONG GOI THANH CONG!")
+              print("Tong so file:", len(files))
+              print("Danh sach file:")
+              for item in files:
+                  print(item)
+          PY
 
           echo "=== KET QUA ==="
 
           ls -lh "$GITHUB_WORKSPACE/dist"
 
-          test -f "$GITHUB_WORKSPACE/dist/DARK-EMPIRE-SWORD.jar"
-          test -f "$GITHUB_WORKSPACE/dist/DARK-EMPIRE-RESOURCE-PACK.zip"
+          test -s "$GITHUB_WORKSPACE/dist/DARK-EMPIRE-SWORD.jar"
+          test -s "$GITHUB_WORKSPACE/dist/DARK-EMPIRE-RESOURCE-PACK.zip"
 
       - name: Upload DARK EMPIRE JAR
         uses: actions/upload-artifact@v4
