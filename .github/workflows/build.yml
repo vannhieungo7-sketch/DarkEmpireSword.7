@@ -1,60 +1,104 @@
 
-name: Build DARK EMPIRE JAR
+name: Build DARK EMPIRE Sword
 
 on:
   workflow_dispatch:
   push:
-    branches: [ main ]
+    branches:
+      - main
+
+permissions:
+  contents: read
 
 jobs:
   build:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout
+      # 1. Tải source code từ GitHub
+      - name: Checkout repository
         uses: actions/checkout@v4
 
+      # 2. Cài Java 25
       - name: Setup Java 25
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '25'
           cache: maven
 
-      - name: Extract plugin source
+      # 3. Kiểm tra file ZIP nguồn
+      - name: Check source ZIP
+        run: |
+          echo "Danh sach file:"
+          ls -la
+
+          ZIP=$(find . -maxdepth 2 -type f \
+            -iname "DarkEmpireSword.7.zip" | head -n 1)
+
+          if [ -z "$ZIP" ]; then
+            echo "ERROR: Khong tim thay DarkEmpireSword.7.zip"
+            exit 1
+          fi
+
+          echo "ZIP tim thay: $ZIP"
+          echo "ZIP=$ZIP" >> "$GITHUB_ENV"
+
+      # 4. Giải nén source
+      - name: Extract source
         run: |
           mkdir -p build-source
-          unzip -o DarkEmpireSword.5.zip -d build-source
+          unzip -o "$ZIP" -d build-source
 
+          echo "Cau truc source:"
+          find build-source -maxdepth 4 -type f | head -100
+
+      # 5. Tìm pom.xml
       - name: Find Maven project
         id: project
         run: |
-          POM=$(find build-source -name pom.xml -print -quit)
+          POM=$(find build-source -type f \
+            -name pom.xml -print -quit)
+
           if [ -z "$POM" ]; then
-            echo "Không tìm thấy pom.xml"
+            echo "ERROR: Khong tim thay pom.xml trong ZIP"
+            echo "Hay kiem tra ZIP co phai source Maven khong."
             exit 1
           fi
-          echo "dir=$(dirname "$POM")" >> "$GITHUB_OUTPUT"
 
-      - name: Add textures and models
-        run: |
-          PROJECT="${{ steps.project.outputs.dir }}"
-          mkdir -p "$PROJECT/src/main/resources/assets/dark_empire"
-          if [ -d "resource-pack/assets/dark_empire" ]; then
-            cp -r resource-pack/assets/dark_empire/. \
-              "$PROJECT/src/main/resources/assets/dark_empire/"
-          fi
+          PROJECT_DIR=$(dirname "$POM")
 
-      - name: Build JAR
+          echo "dir=$PROJECT_DIR" >> "$GITHUB_OUTPUT"
+
+          echo "Da tim thay Maven project:"
+          echo "$PROJECT_DIR"
+
+      # 6. Build plugin
+      - name: Build DARK EMPIRE
         run: |
           cd "${{ steps.project.outputs.dir }}"
-          mvn clean package -DskipTests
+          mvn -B clean package -DskipTests
 
-      - name: Upload JAR
+      # 7. Kiểm tra JAR
+      - name: Check generated JAR
+        run: |
+          find "${{ steps.project.outputs.dir }}/target" \
+            -maxdepth 1 -type f -name "*.jar" -print
+
+          if ! find "${{ steps.project.outputs.dir }}/target" \
+            -maxdepth 1 -type f -name "*.jar" \
+            ! -name "original-*.jar" | grep -q .; then
+            echo "ERROR: Khong tao duoc JAR"
+            exit 1
+          fi
+
+      # 8. Xuất JAR để tải về
+      - name: Upload DARK EMPIRE JAR
         uses: actions/upload-artifact@v4
         with:
-          name: DARK-EMPIRE-JAR-WITH-TEXTURES
+          name: DARK-EMPIRE-SWORD-JAR
           path: |
             ${{ steps.project.outputs.dir }}/target/*.jar
             !${{ steps.project.outputs.dir }}/target/original-*.jar
-            
+          if-no-files-found: error
+          
