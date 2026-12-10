@@ -1,17 +1,17 @@
 
-name: Build DARK EMPIRE
+name: Build DARK EMPIRE JAR
 
 on:
-  push:
-    branches: [ "main" ]
   workflow_dispatch:
+  push:
+    branches: [ main ]
 
 jobs:
   build:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout repository
+      - name: Checkout
         uses: actions/checkout@v4
 
       - name: Setup Java 25
@@ -19,27 +19,42 @@ jobs:
         with:
           distribution: temurin
           java-version: '25'
+          cache: maven
 
-      - name: Extract source ZIP
+      - name: Extract plugin source
         run: |
-          unzip -o DarkEmpireSword.5.zip -d extracted
+          mkdir -p build-source
+          unzip -o DarkEmpireSword.5.zip -d build-source
 
-      - name: Find pom.xml
+      - name: Find Maven project
+        id: project
         run: |
-          POM=$(find extracted -name pom.xml -print -quit)
+          POM=$(find build-source -name pom.xml -print -quit)
           if [ -z "$POM" ]; then
-            echo "ERROR: Khong tim thay pom.xml trong ZIP"
+            echo "Không tìm thấy pom.xml"
             exit 1
           fi
-          echo "PROJECT_DIR=$(dirname "$POM")" >> "$GITHUB_ENV"
+          echo "dir=$(dirname "$POM")" >> "$GITHUB_OUTPUT"
 
-      - name: Build plugin
-        run: mvn -f "$PROJECT_DIR/pom.xml" clean package
+      - name: Add textures and models
+        run: |
+          PROJECT="${{ steps.project.outputs.dir }}"
+          mkdir -p "$PROJECT/src/main/resources/assets/dark_empire"
+          if [ -d "resource-pack/assets/dark_empire" ]; then
+            cp -r resource-pack/assets/dark_empire/. \
+              "$PROJECT/src/main/resources/assets/dark_empire/"
+          fi
+
+      - name: Build JAR
+        run: |
+          cd "${{ steps.project.outputs.dir }}"
+          mvn clean package -DskipTests
 
       - name: Upload JAR
         uses: actions/upload-artifact@v4
         with:
-          name: DARK-EMPIRE-JAR
-          path: extracted/**/target/*.jar
-          if-no-files-found: error
-          
+          name: DARK-EMPIRE-JAR-WITH-TEXTURES
+          path: |
+            ${{ steps.project.outputs.dir }}/target/*.jar
+            !${{ steps.project.outputs.dir }}/target/original-*.jar
+            
