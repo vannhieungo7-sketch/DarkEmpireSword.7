@@ -30,19 +30,22 @@ jobs:
           ls -la
 
           ZIP=$(find . -maxdepth 3 -type f \
-            -iname "DarkEmpireSword.7.zip" | head -n 1)
+            -iname "DarkEmpireSword*.zip" | head -n 1)
 
           if [ -z "$ZIP" ]; then
-            echo "ERROR: Khong tim thay DarkEmpireSword.7.zip"
+            echo "ERROR: Khong tim thay file DarkEmpireSword ZIP"
             exit 1
           fi
 
+          echo "Da tim thay: $ZIP"
           echo "ZIP=$ZIP" >> "$GITHUB_ENV"
 
       - name: Extract source
         run: |
           mkdir -p build-source
           unzip -o "$ZIP" -d build-source
+          echo "Danh sach source:"
+          find build-source -maxdepth 4 -type f | head -100
 
       - name: Find Maven project
         id: project
@@ -51,22 +54,32 @@ jobs:
             -name pom.xml -print -quit)
 
           if [ -z "$POM" ]; then
-            echo "ERROR: ZIP khong co pom.xml"
+            echo "ERROR: Khong tim thay pom.xml trong ZIP"
+            echo "ZIP co the khong phai source Maven."
             exit 1
           fi
 
           PROJECT_DIR=$(dirname "$POM")
           echo "dir=$PROJECT_DIR" >> "$GITHUB_OUTPUT"
+          echo "Maven project: $PROJECT_DIR"
 
       - name: Build DARK EMPIRE
         run: |
           cd "${{ steps.project.outputs.dir }}"
           mvn -B clean package -DskipTests
 
-      - name: Check generated JAR
+      - name: Check JAR
         run: |
-          find "${{ steps.project.outputs.dir }}/target" \
-            -maxdepth 1 -type f -name "*.jar" -print
+          JAR=$(find "${{ steps.project.outputs.dir }}/target" \
+            -maxdepth 1 -type f -name "*.jar" \
+            ! -name "original-*.jar" | head -n 1)
+
+          if [ -z "$JAR" ]; then
+            echo "ERROR: Khong tao duoc file JAR"
+            exit 1
+          fi
+
+          echo "BUILD THANH CONG: $JAR"
 
       - name: Upload DARK EMPIRE JAR
         uses: actions/upload-artifact@v4
