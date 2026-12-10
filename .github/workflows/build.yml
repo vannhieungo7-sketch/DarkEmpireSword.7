@@ -1,66 +1,4 @@
 
-name: Build DARK EMPIRE Sword
-
-on:
-  workflow_dispatch:
-  push:
-    branches:
-      - main
-
-permissions:
-  contents: read
-
-jobs:
-  build:
-    runs-on: ubuntu-latest
-
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Setup Java 25
-        uses: actions/setup-java@v5
-        with:
-          distribution: temurin
-          java-version: '25'
-
-      - name: Find source ZIP
-        run: |
-          ZIP=$(find . -maxdepth 3 -type f \
-            -iname "DarkEmpireSword*.zip" \
-            ! -iname "*resource*pack*" | head -n 1)
-
-          if [ -z "$ZIP" ]; then
-            echo "ERROR: Khong tim thay source ZIP"
-            exit 1
-          fi
-
-          echo "ZIP=$ZIP" >> "$GITHUB_ENV"
-          echo "Source: $ZIP"
-
-      - name: Extract source
-        run: |
-          mkdir -p build-source
-          unzip -o "$ZIP" -d build-source
-
-      - name: Find Maven project
-        id: project
-        run: |
-          POM=$(find build-source -type f \
-            -name pom.xml -print -quit)
-
-          if [ -z "$POM" ]; then
-            echo "ERROR: Khong tim thay pom.xml"
-            exit 1
-          fi
-
-          echo "dir=$(dirname "$POM")" >> "$GITHUB_OUTPUT"
-
-      - name: Build DARK EMPIRE
-        run: |
-          cd "${{ steps.project.outputs.dir }}"
-          mvn -B clean package -DskipTests
-
       - name: Prepare JAR and Resource Pack
         run: |
           mkdir -p dist
@@ -70,48 +8,40 @@ jobs:
             ! -name "original-*.jar" | head -n 1)
 
           if [ -z "$JAR" ]; then
-            echo "ERROR: Khong tao duoc JAR"
+            echo "ERROR: Khong tim thay JAR"
             exit 1
           fi
 
           cp "$JAR" dist/DARK-EMPIRE-SWORD.jar
 
-          PACK_ZIP=$(find . -type f \
-            -iname "*resource*pack*.zip" \
-            ! -path "./.git/*" | head -n 1)
+          echo "Tim Resource Pack..."
+          echo "Danh sach ZIP va pack.mcmeta:"
+          find . -type f \( \
+            -iname "*.zip" -o -name "pack.mcmeta" \
+          \) ! -path "./.git/*" -print
+
+          PACK_ZIP=$(find . -type f -iname "*.zip" \
+            ! -path "./.git/*" \
+            ! -path "./dist/*" \
+            ! -iname "DarkEmpireSword*.zip" | head -n 1)
 
           if [ -n "$PACK_ZIP" ]; then
             cp "$PACK_ZIP" dist/DARK-EMPIRE-RESOURCE-PACK.zip
           else
             PACK_META=$(find . -type f \
               -name pack.mcmeta \
-              ! -path "./.git/*" | head -n 1)
+              ! -path "./.git/*" \
+              ! -path "./dist/*" | head -n 1)
 
             if [ -z "$PACK_META" ]; then
-              echo "ERROR: Khong tim thay Resource Pack hoac pack.mcmeta"
+              echo "ERROR: Khong tim thay pack.mcmeta"
               exit 1
             fi
 
             PACK_DIR=$(dirname "$PACK_META")
-
             cd "$PACK_DIR"
             zip -qr "$GITHUB_WORKSPACE/dist/DARK-EMPIRE-RESOURCE-PACK.zip" .
           fi
 
-          echo "Da chuan bi:"
           ls -lh "$GITHUB_WORKSPACE/dist"
-
-      - name: Upload DARK EMPIRE JAR
-        uses: actions/upload-artifact@v4
-        with:
-          name: DARK-EMPIRE-SWORD-JAR
-          path: dist/DARK-EMPIRE-SWORD.jar
-          if-no-files-found: error
-
-      - name: Upload DARK EMPIRE Resource Pack
-        uses: actions/upload-artifact@v4
-        with:
-          name: DARK-EMPIRE-RESOURCE-PACK
-          path: dist/DARK-EMPIRE-RESOURCE-PACK.zip
-          if-no-files-found: error
           
