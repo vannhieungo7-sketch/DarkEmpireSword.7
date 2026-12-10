@@ -1,0 +1,338 @@
+{
+  "credit": "DARK EMPIRE - Blockbench 3D Meteor Model",
+  "parent": "block/block",
+  "textures": {
+    "particle": "dark_empire:block/dark_meteor",
+    "crying": "minecraft:block/crying_obsidian",
+    "meteor": "dark_empire:block/dark_meteor"
+  },
+  "elements": [
+    {
+      "name": "meteor_core_body",
+      "from": [
+        3,
+        3,
+        3
+      ],
+      "to": [
+        13,
+        13,
+        13
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            3,
+            3,
+            13,
+            13
+          ],
+          "texture": "#meteor"
+        },
+        "east": {
+          "uv": [
+            3,
+            3,
+            13,
+            13
+          ],
+          "texture": "#meteor"
+        },
+        "south": {
+          "uv": [
+            3,
+            3,
+            13,
+            13
+          ],
+          "texture": "#meteor"
+        },
+        "west": {
+          "uv": [
+            3,
+            3,
+            13,
+            13
+          ],
+          "texture": "#meteor"
+        },
+        "up": {
+          "uv": [
+            3,
+            3,
+            13,
+            13
+          ],
+          "texture": "#crying"
+        },
+        "down": {
+          "uv": [
+            3,
+            3,
+            13,
+            13
+          ],
+          "texture": "#crying"
+        }
+      }
+    },
+    {
+      "name": "jagged_crag_top",
+      "from": [
+        5,
+        13,
+        5
+      ],
+      "to": [
+        11,
+        16,
+        11
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            5,
+            0,
+            11,
+            3
+          ],
+          "texture": "#meteor"
+        },
+        "east": {
+          "uv": [
+            5,
+            0,
+            11,
+            3
+          ],
+          "texture": "#meteor"
+        },
+        "south": {
+          "uv": [
+            5,
+            0,
+            11,
+            3
+          ],
+          "texture": "#meteor"
+        },
+        "west": {
+          "uv": [
+            5,
+            0,
+            11,
+            3
+          ],
+          "texture": "#meteor"
+        },
+        "up": {
+          "uv": [
+            5,
+            5,
+            11,
+            11
+          ],
+          "texture": "#crying"
+        }
+      }
+    },
+    {
+      "name": "jagged_crag_bottom",
+      "from": [
+        6,
+        0,
+        6
+      ],
+      "to": [
+        10,
+        3,
+        10
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            6,
+            13,
+            10,
+            16
+          ],
+          "texture": "#meteor"
+        },
+        "east": {
+          "uv": [
+            6,
+            13,
+            10,
+            16
+          ],
+          "texture": "#meteor"
+        },
+        "south": {
+          "uv": [
+            6,
+            13,
+            10,
+            16
+          ],
+          "texture": "#meteor"
+        },
+        "west": {
+          "uv": [
+            6,
+            13,
+            10,
+            16
+          ],
+          "texture": "#meteor"
+        },
+        "down": {
+          "uv": [
+            6,
+            6,
+            10,
+            10
+          ],
+          "texture": "#meteor"
+        }
+      }
+    },
+    {
+      "name": "neon_ridge_left",
+      "from": [
+        1,
+        5,
+        6
+      ],
+      "to": [
+        3,
+        11,
+        10
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            1,
+            5,
+            3,
+            11
+          ],
+          "texture": "#meteor"
+        },
+        "east": {
+          "uv": [
+            6,
+            5,
+            10,
+            11
+          ],
+          "texture": "#crying"
+        },
+        "south": {
+          "uv": [
+            1,
+            5,
+            3,
+            11
+          ],
+          "texture": "#meteor"
+        },
+        "west": {
+          "uv": [
+            6,
+            5,
+            10,
+            11
+          ],
+          "texture": "#meteor"
+        },
+        "up": {
+          "uv": [
+            1,
+            6,
+            3,
+            10
+          ],
+          "texture": "#meteor"
+        },
+        "down": {
+          "uv": [
+            1,
+            6,
+            3,
+            10
+          ],
+          "texture": "#meteor"
+        }
+      }
+    },
+    {
+      "name": "neon_ridge_right",
+      "from": [
+        13,
+        5,
+        6
+      ],
+      "to": [
+        15,
+        11,
+        10
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            13,
+            5,
+            15,
+            11
+          ],
+          "texture": "#meteor"
+        },
+        "east": {
+          "uv": [
+            6,
+            5,
+            10,
+            11
+          ],
+          "texture": "#meteor"
+        },
+        "south": {
+          "uv": [
+            13,
+            5,
+            15,
+            11
+          ],
+          "texture": "#meteor"
+        },
+        "west": {
+          "uv": [
+            6,
+            5,
+            10,
+            11
+          ],
+          "texture": "#crying"
+        },
+        "up": {
+          "uv": [
+            13,
+            6,
+            15,
+            10
+          ],
+          "texture": "#meteor"
+        },
+        "down": {
+          "uv": [
+            13,
+            6,
+            15,
+            10
+          ],
+          "texture": "#meteor"
+        }
+      }
+    }
+  ]
+        }
